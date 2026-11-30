@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multilayer Perceptron (MLP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --h: 265;
+  --bg: hsl(var(--h) 20% 98%); --card: hsl(0 0% 100%); --tint: hsl(var(--h) 60% 95%);
+  --ink: hsl(var(--h) 18% 9%); --muted: hsl(var(--h) 8% 40%); --line: hsl(var(--h) 14% 89%);
+  --accent: hsl(var(--h) 80% 46%); --accent-ink: hsl(var(--h) 80% 34%); --glow: hsl(var(--h) 90% 60% / .18);
+  --panel: hsl(var(--h) 16% 9%); --panel-card: hsl(var(--h) 14% 14%); --panel-ink: hsl(var(--h) 12% 93%);
+  --panel-muted: hsl(var(--h) 8% 66%); --panel-line: hsl(var(--h) 12% 22%); --panel-accent: hsl(var(--h) 90% 66%);
+  --glass: hsl(0 0% 100% / .74);
+  --shadow: 0 1px 2px hsl(var(--h) 30% 20% / .06), 0 8px 28px hsl(var(--h) 30% 20% / .07);
+  --sans: "Geist", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: hsl(var(--h) 14% 6%); --card: hsl(var(--h) 12% 10%); --tint: hsl(var(--h) 40% 13%);
+  --ink: hsl(var(--h) 12% 94%); --muted: hsl(var(--h) 8% 66%); --line: hsl(var(--h) 10% 18%);
+  --accent: hsl(var(--h) 85% 52%); --accent-ink: hsl(var(--h) 90% 70%); --glow: hsl(var(--h) 90% 60% / .14);
+  --panel: hsl(var(--h) 14% 10%); --panel-card: hsl(var(--h) 12% 15%); --glass: hsl(var(--h) 14% 10% / .74);
+  --shadow: 0 1px 2px hsl(0 0% 0% / .3), 0 8px 28px hsl(0 0% 0% / .35); color-scheme: dark; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; background-image: radial-gradient(60rem 30rem at 85% -10%, var(--glow), transparent 70%); background-repeat: no-repeat; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--accent-ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -.035em; line-height: 1.05; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: .75rem; letter-spacing: .04em; color: var(--accent-ink); }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--glow); }
+.chip { display: inline-flex; padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 500; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--ink); }
+.credit { font-family: var(--mono); font-size: .7rem; color: hsl(0 0% 100% / .85); background: hsl(0 0% 0% / .35); padding: 3px 8px; border-radius: 6px; }
+.nav { position: sticky; top: 0; z-index: 5; padding-block: 12px; }
+.nav-in { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.brand { font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.links { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.links a { color: var(--muted); text-decoration: none; font-size: .88rem; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+.links a:hover { background: var(--tint); color: var(--ink); }
+.links a.cta { background: var(--ink); color: var(--bg); font-weight: 500; }
+@media (max-width: 640px) { .links a:not(.cta) { display: none; } }
+.hero { position: relative; border-radius: 28px; overflow: hidden; min-height: 520px; display: flex; align-items: flex-end; isolation: isolate; box-shadow: var(--shadow);
+  background: radial-gradient(80% 120% at 80% 0%, hsl(var(--h) 85% 55%), hsl(var(--h) 40% 14%) 70%); }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, hsl(var(--h) 30% 5% / .05) 20%, hsl(var(--h) 30% 5% / .8) 100%); }
+.hero-in { width: 100%; padding: clamp(24px, 5vw, 56px); display: grid; gap: 16px; color: #fff; }
+.hero h1 { font-size: clamp(2.6rem, 8vw, 6.4rem); font-weight: 800; letter-spacing: -.05em; line-height: .94; max-width: 16ch; }
+.hero p { max-width: 52ch; font-size: clamp(1.05rem, 1.6vw, 1.22rem); line-height: 1.5; color: hsl(0 0% 100% / .88); }
+.hero .eyebrow { color: hsl(0 0% 100% / .9); }
+.hero .credit { justify-self: end; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; padding-block: 14px 0; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; gap: 12px; align-content: space-between; min-height: 130px; box-shadow: var(--shadow); min-width: 0; }
+.tile .v { font-size: clamp(1.9rem, 3.6vw, 2.8rem); font-weight: 700; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile .l { font-size: .9rem; color: var(--muted); line-height: 1.4; }
+.tile.accent { background: var(--accent); border-color: transparent; color: #fff; }
+.tile.accent .l { color: hsl(0 0% 100% / .88); }
+.sec { padding-block: clamp(52px, 8vw, 92px) 0; scroll-margin-top: 90px; }
+.sec h2 { font-size: clamp(1.9rem, 4.2vw, 3rem); }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 60ch; }
+.text, .head { display: grid; gap: 16px; min-width: 0; }
+.head { max-width: 780px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+.split.flip > .text { order: 2; }
+.pic { margin: 0; position: relative; border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); background: var(--tint); min-width: 0; }
+.pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.pic:hover img { transform: scale(1.03); }
+.pic figcaption { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
+.ticks { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.ticks li { padding-left: 26px; position: relative; color: var(--ink); }
+.ticks li::before { content: ""; position: absolute; left: 0; top: .45em; width: 14px; height: 14px; border-radius: 50%; background: var(--tint); box-shadow: inset 0 0 0 4px var(--accent); }
+@media (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr); } .split.flip > .text { order: 0; } }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; margin-top: 28px; }
+.feat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; gap: 12px; align-content: start; box-shadow: var(--shadow); min-width: 0; }
+.feat .n { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--accent-ink); font-family: var(--mono); font-size: .8rem; font-weight: 500; }
+.feat p { font-size: 1rem; }
+.quote { margin-top: 18px; border-radius: 20px; padding: clamp(22px, 4vw, 38px); background: var(--tint); }
+.quote q { font-size: clamp(1.3rem, 2.8vw, 2rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.22; }
+.panel { background: var(--panel); color: var(--panel-ink); border-radius: 28px; padding: clamp(24px, 5vw, 56px); display: grid; gap: 30px; overflow: hidden; position: relative; isolation: isolate; }
+.panel::before { content: ""; position: absolute; inset: auto -20% -60% 30%; height: 120%; z-index: -1; background: radial-gradient(closest-side, hsl(var(--h) 90% 55% / .22), transparent); }
+.panel .eyebrow { color: var(--panel-accent); }
+.panel .lede { color: var(--panel-muted); }
+.panel-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.panel-top.solo { grid-template-columns: minmax(0, 1fr); }
+.panel .pic { box-shadow: none; background: var(--panel-card); }
+.years { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.years li { background: var(--panel-card); border: 1px solid var(--panel-line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.years b { font-size: 1.5rem; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--panel-accent); line-height: 1.05; overflow-wrap: anywhere; }
+.years span { font-size: .9rem; color: var(--panel-muted); line-height: 1.4; }
+.years li.now { background: hsl(var(--h) 80% 46%); border-color: transparent; }
+.years li.now b, .years li.now span { color: #fff; }
+@media (max-width: 900px) { .panel-top { grid-template-columns: minmax(0, 1fr); } }
+.wide { position: relative; border-radius: 28px; overflow: hidden; min-height: 440px; display: flex; align-items: flex-end; box-shadow: var(--shadow); background: var(--tint); isolation: isolate; }
+.wide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.wide .credit { position: absolute; right: 14px; top: 14px; }
+.over { margin: clamp(14px, 3vw, 28px); max-width: 540px; padding: 26px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); display: grid; gap: 12px; }
+.over h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
+.over p { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 22px; }
+.src { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+a.src:hover { border-color: var(--accent); }
+.src .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--tint); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+.src .t { display: block; font-weight: 600; font-size: .92rem; line-height: 1.3; overflow-wrap: anywhere; }
+.src .d { display: block; font-family: var(--mono); font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
+.subhead { font-size: 1.1rem; letter-spacing: -.02em; margin-top: 34px; }
+footer { margin-top: clamp(52px, 8vw, 92px); border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 22px 40px; display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: hsl(145 60% 45%); margin-right: 8px; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: no-preference) { .hero img { animation: settle 1.8s cubic-bezier(.2,.7,.2,1) both; } @keyframes settle { from { transform: scale(1.06); } to { transform: scale(1); } } }
+</style>
+</head>
+<body>
+<div class="wrap nav"><nav class="nav-in" aria-label="Sections"><span class="brand">Multilayer Perceptron (MLP)</span><div class="links"><a href="#s1">What is an MLP?</a><a href="#s2">How it learns</a><a href="#s3">Training on MNIST</a><a href="#s4">Where it fits in the course</a><a href="#s5">Get the original slides</a><a class="cta" href="#sources">Sources</a></div></nav></div>
+<main class="wrap">
+<header class="hero"><div class="hero-in"><span class="eyebrow">Multilayer Perceptron (MLP) — Deep Learning Lecture Notes by Rowel Atienza</span><h1>Multilayer Perceptron (MLP)</h1><p>A companion site to Rowel Atienza's MLP lecture slides from the Deep Learning Experiments repository: what an MLP is, how it learns, and how to train one on MNIST.</p></div></header>
+<section class="tiles" aria-label="Key figures"><div class="tile accent"><span class="v">22</span><span class="l">pages in the original MLP slides</span></div><div class="tile"><span class="v">70,000</span><span class="l">MNIST images used in the demo</span></div><div class="tile"><span class="v">2025</span><span class="l">slides last updated</span></div><div class="tile"><span class="v">2026</span><span class="l">current repo version</span></div></section>
+<section class="sec" id="s1"><div class="head"><span class="eyebrow">Multilayer Perceptron (MLP) — Deep Learning Lecture Notes by Rowel Atienza</span><h2>What is an MLP?</h2><p class="lede">A Multilayer Perceptron is the simplest deep neural network: an input layer, one or more hidden layers, and an output layer, with every neuron in one layer connected to every neuron in the next. In the slides, the MLP is introduced as the workhorse model for tabular and image data before moving on to CNNs, RNNs, and Transformers.</p></div><div class="features"><div class="feat"><span class="n">01</span><p>Input layer, hidden layers, output layer</p></div><div class="feat"><span class="n">02</span><p>Fully connected (dense) architecture</p></div><div class="feat"><span class="n">03</span><p>The baseline deep learning model in the course</p></div></div></section><section class="sec" id="s2"><div class="head"><h2>How it learns</h2><p class="lede">The slides walk through the forward pass — each layer applies a weighted sum plus bias, then a non-linear activation — and the backward pass, where backpropagation computes gradients and an optimizer like Adam updates the weights to reduce the loss.</p></div><div class="features"><div class="feat"><span class="n">01</span><p>Forward pass: weighted sum + bias + activation</p></div><div class="feat"><span class="n">02</span><p>Backpropagation computes gradients</p></div><div class="feat"><span class="n">03</span><p>Optimizers (e.g. Adam) update the weights</p></div></div></section><section class="sec" id="s3"><div class="head"><h2>Training on MNIST</h2><p class="lede">The course's MLP demo trains a network on the MNIST handwritten digit dataset using PyTorch. The notebook mlp_mnist.ipynb shows the full pipeline: loading the data, building the model, defining a loss, and iterating over epochs until the model classifies digits well.</p></div><div class="features"><div class="feat"><span class="n">01</span><p>MNIST: 70,000 handwritten digit images</p></div><div class="feat"><span class="n">02</span><p>PyTorch implementation in mlp_mnist.ipynb</p></div><div class="feat"><span class="n">03</span><p>Epochs, loss, and accuracy tracked during training</p></div></div></section><section class="sec" id="s4"><div class="head"><h2>Where it fits in the course</h2><p class="lede">In the Deep Learning Experiments repository, the MLP sits between the fundamentals (supervised learning, datasets and dataloaders) and the architecture-specific chapters (CNN, RNN, Transformer, Mamba). Each topic ships with slides, a teaching guide, and runnable code.</p></div><div class="features"><div class="feat"><span class="n">01</span><p>Follows Supervised Learning and Datasets chapters</p></div><div class="feat"><span class="n">02</span><p>Precedes CNN, RNN, Transformer, and Mamba</p></div><div class="feat"><span class="n">03</span><p>Slides + teaching guide + code per topic</p></div></div></section><section class="sec" id="s5"><div class="head"><h2>Get the original slides</h2><p class="lede">The original 22-page MLP slide deck by Rowel Atienza (University of the Philippines, updated 2025) is attached below as a PDF, along with the teaching guide and the MNIST demo notebook from the repository.</p></div><div class="features"><div class="feat"><span class="n">01</span><p>Original slides: MLP PDF (attached below)</p></div><div class="feat"><span class="n">02</span><p>Teaching guide PDF available in the repo</p></div><div class="feat"><span class="n">03</span><p>Demo notebook: versions/2023/mlp/demo/mlp_mnist.ipynb</p></div></div></section>
+<section class="sec" id="sources"><div class="head"><h2>Sources</h2></div><div class="cards"><div class="src"><span class="ico">D</span><span><span class="t">uc-3.pdf</span><span class="d">From your documents</span></span></div><div class="src"><span class="ico">D</span><span><span class="t">README.md</span><span class="d">From your documents</span></span></div><a class="src" href="https://raw.githubusercontent.com/roatienza/Deep-Learning-Experiments/master/README.md"><span class="ico">R</span><span><span class="t">Deep Learning Experiments README (2026 version)</span><span class="d">raw.githubusercontent.com</span></span></a></div></section>
+</main>
+<footer><div class="wrap"><span><span class="dot"></span>Built by Boots on a Raspberry Pi · researched from 3 sources</span><span>2026-12-01 03:22</span></div></footer>
+</body>
+</html>
